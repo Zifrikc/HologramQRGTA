@@ -4,7 +4,7 @@
   --grove-green: #39ff14;
   --gta-gold: #ffd147;
   --tape-blue: #0099ff;
-  --panel-bg: rgba(8, 14, 28, 0.84);
+  --panel-bg: rgba(7, 13, 26, 0.85);
 }
 
 * {
@@ -18,7 +18,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #060b19;
+  background: #050915;
   color: #f8fafc;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   user-select: none;
@@ -36,6 +36,7 @@ html, body {
 #stage-ar {
   display: none;
   z-index: 2;
+  touch-action: none;
 }
 
 #stage-ar video {
@@ -44,6 +45,64 @@ html, body {
 
 #stage-3d {
   z-index: 1;
+}
+
+/* Subtle Rockstar Cinematic Vignette */
+#cinema-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 62%, rgba(2, 6, 16, 0.58) 100%);
+}
+
+/* GTA Radio Toast */
+#radio-toast {
+  position: fixed;
+  top: max(62px, calc(env(safe-area-inset-top) + 52px));
+  left: 50%;
+  transform: translate(-50%, -18px);
+  z-index: 42;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(7, 13, 28, 0.9);
+  border: 1px solid rgba(255, 209, 71, 0.6);
+  border-radius: 999px;
+  padding: 6px 15px 6px 10px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(0, 240, 255, 0.22);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+#radio-toast.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.radio-disc {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff007f, #00d4ff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+
+.radio-station {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--gta-gold);
+}
+
+.radio-track {
+  font-size: 11px;
+  color: #cbd5e1;
 }
 
 /* Splash / Start Screen */
@@ -60,7 +119,7 @@ html, body {
     radial-gradient(circle at 80% 25%, rgba(255, 0, 127, 0.28), transparent 50%),
     radial-gradient(circle at 50% 85%, rgba(0, 153, 255, 0.28), transparent 55%),
     linear-gradient(160deg, #050914 0%, #0c1a36 52%, #1c0b2b 100%);
-  transition: opacity 0.45s ease, visibility 0.45s ease;
+  transition: opacity 0.28s ease, visibility 0.28s ease;
 }
 
 #splash-screen.hidden {
@@ -72,7 +131,7 @@ html, body {
 .splash-card {
   width: 100%;
   max-width: 440px;
-  background: rgba(7, 15, 32, 0.9);
+  background: rgba(7, 15, 32, 0.92);
   border: 2px solid rgba(0, 240, 255, 0.65);
   border-radius: 20px;
   padding: 24px 20px;
@@ -241,7 +300,8 @@ html, body {
 
 .hud-left {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
   pointer-events: auto;
 }
 
@@ -250,12 +310,18 @@ html, body {
   color: #fff;
   border: 1px solid rgba(0, 240, 255, 0.5);
   border-radius: 999px;
-  padding: 7px 12px;
+  padding: 7px 11px;
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   backdrop-filter: blur(8px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.hud-pin-btn.pinned {
+  background: linear-gradient(90deg, #ffd147, #ff8800);
+  color: #08101d;
+  border-color: #fff;
 }
 
 .hud-right {
@@ -273,14 +339,191 @@ html, body {
   font-size: 14px;
   letter-spacing: 2px;
   text-shadow: 0 0 8px rgba(255, 209, 71, 0.75);
+  line-height: 1.1;
 }
 
 .gta-cash {
   font-family: Impact, 'Arial Black', monospace;
   color: var(--grove-green);
-  font-size: 14px;
+  font-size: 16px;
   letter-spacing: 0.8px;
+  text-shadow: 0 2px 0 #000;
+  line-height: 1.15;
 }
+
+.gta-sub-clock {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #94a3b8;
+}
+
+/* Authentic GTA V Bottom-Left GPS Minimap Radar */
+#gta-minimap {
+  position: fixed;
+  left: 14px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 39;
+  width: 148px;
+  background: rgba(8, 13, 22, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+  display: none;
+  pointer-events: none;
+}
+
+#gta-minimap.visible {
+  display: block;
+}
+
+@media (max-width: 760px) {
+  /* Stack neatly above the mobile 4-button dock so nothing ever overlaps on phones */
+  #gta-minimap {
+    left: 12px;
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 74px);
+    width: 112px;
+    opacity: 0.9;
+  }
+}
+
+.minimap-screen {
+  position: relative;
+  width: 100%;
+  height: 82px;
+  background: #141e2e;
+  overflow: hidden;
+}
+
+@media (max-width: 760px) {
+  .minimap-screen { height: 64px; }
+}
+
+.mm-water {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24%;
+  background: linear-gradient(180deg, #0a4d68, #062c43);
+  border-top: 1px solid rgba(0, 240, 255, 0.35);
+}
+
+.mm-hotel {
+  position: absolute;
+  top: 7px;
+  left: 16%;
+  right: 16%;
+  height: 22px;
+  background: rgba(255, 107, 214, 0.22);
+  border: 1px solid rgba(0, 240, 255, 0.55);
+  border-radius: 3px;
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #7df9ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mm-road-h {
+  position: absolute;
+  top: 38px;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: #2b3548;
+  border-top: 1px solid #475569;
+  border-bottom: 1px solid #475569;
+}
+
+.mm-road-v {
+  position: absolute;
+  top: 0;
+  bottom: 24%;
+  left: 10%;
+  width: 10px;
+  background: #2b3548;
+}
+
+.mm-blip {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  font-size: 7px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+  transition: left 0.15s linear, opacity 0.25s ease;
+}
+
+.mm-tommy {
+  left: 41%;
+  top: 35px;
+  background: var(--vice-cyan);
+  color: #03131f;
+  border: 1.5px solid #fff;
+}
+
+.mm-cj {
+  left: 58%;
+  top: 35px;
+  background: var(--grove-green);
+  color: #041a06;
+  border: 1.5px solid #fff;
+}
+
+.mm-loot {
+  left: 49%;
+  top: 43px;
+  width: 14px;
+  height: 14px;
+  background: var(--gta-gold);
+  color: #090d16;
+  border: 1.5px solid #fff;
+  opacity: 0;
+}
+
+.mm-loot.visible {
+  opacity: 1;
+  animation: blipPulse 1s infinite alternate;
+}
+
+@keyframes blipPulse {
+  from { transform: translate(-50%, -50%) scale(0.9); }
+  to { transform: translate(-50%, -50%) scale(1.2); }
+}
+
+.minimap-bars {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 2px;
+  padding: 3px;
+  background: #070b12;
+}
+
+.mm-bar {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.mm-bar span {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.mm-health span { background: #38b000; }
+.mm-armor span { background: #0096c7; }
+.mm-special span { background: #ffb703; }
 
 /* AR Scanning Reticle */
 #ar-scan-overlay {
@@ -300,7 +543,7 @@ html, body {
 }
 
 .scan-frame {
-  width: min(74vw, 310px);
+  width: min(72vw, 290px);
   aspect-ratio: 4 / 3;
   border: 2px dashed rgba(0, 240, 255, 0.8);
   border-radius: 18px;
@@ -333,21 +576,21 @@ html, body {
   border-radius: 12px;
   padding: 10px 14px;
   text-align: center;
-  max-width: 320px;
-  font-size: 13px;
+  max-width: 330px;
+  font-size: 12.5px;
   color: #e2e8f0;
   pointer-events: auto;
 }
 
 .scan-fallback-btn {
-  margin-top: 8px;
-  background: rgba(255, 0, 127, 0.22);
-  border: 1px solid var(--vice-pink);
-  color: #fff;
+  margin-top: 9px;
+  background: linear-gradient(90deg, #0088ff, #00e5ff);
+  border: none;
+  color: #031120;
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: 7px 12px;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
 }
 
@@ -359,15 +602,15 @@ html, body {
   top: 28%;
   transform: translate(-50%, -100%);
   width: max-content;
-  max-width: min(86vw, 330px);
-  background: rgba(8, 15, 30, 0.93);
-  border: 2px solid var(--vice-cyan);
-  border-radius: 16px;
-  padding: 10px 13px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(0, 240, 255, 0.32);
+  max-width: min(84vw, 315px);
+  background: rgba(7, 14, 28, 0.92);
+  border: 1.5px solid var(--vice-cyan);
+  border-radius: 14px;
+  padding: 9px 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 16px rgba(0, 240, 255, 0.28);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.22s ease, border-color 0.2s ease;
+  transition: opacity 0.2s ease, border-color 0.2s ease;
 }
 
 #speech-bubble.visible {
@@ -377,17 +620,17 @@ html, body {
 #speech-bubble::after {
   content: '';
   position: absolute;
-  bottom: -10px;
+  bottom: -9px;
   left: 50%;
   transform: translateX(-50%);
-  border-width: 10px 9px 0 9px;
+  border-width: 9px 8px 0 8px;
   border-style: solid;
   border-color: var(--vice-cyan) transparent transparent transparent;
 }
 
 #speech-bubble.speaker-cj {
   border-color: var(--grove-green);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(57, 255, 20, 0.28);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 16px rgba(57, 255, 20, 0.25);
 }
 
 #speech-bubble.speaker-cj::after {
@@ -399,11 +642,11 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .bubble-speaker {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 900;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -438,8 +681,8 @@ html, body {
 }
 
 .bubble-text {
-  font-size: 13.5px;
-  line-height: 1.38;
+  font-size: 13px;
+  line-height: 1.36;
   color: #f8fafc;
   font-weight: 600;
 }
@@ -454,7 +697,7 @@ html, body {
   display: none;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   pointer-events: none;
 }
 
@@ -463,12 +706,12 @@ html, body {
 }
 
 #gta-subtitle {
-  max-width: 620px;
-  background: rgba(4, 8, 18, 0.82);
+  max-width: 580px;
+  background: rgba(4, 8, 18, 0.84);
   border-left: 3px solid var(--vice-cyan);
-  padding: 7px 12px;
+  padding: 6px 12px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.35;
   color: #f1f5f9;
   text-align: center;
@@ -482,14 +725,14 @@ html, body {
 
 .controls-bar {
   width: 100%;
-  max-width: 500px;
+  max-width: 470px;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 7px;
   background: var(--panel-bg);
   border: 1px solid rgba(0, 240, 255, 0.4);
   border-radius: 14px;
-  padding: 7px;
+  padding: 6px;
   backdrop-filter: blur(10px);
   pointer-events: auto;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
@@ -500,8 +743,8 @@ html, body {
   color: #f8fafc;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 10px;
-  padding: 8px 4px;
-  font-size: 11.5px;
+  padding: 7px 4px;
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
   display: flex;
@@ -512,7 +755,7 @@ html, body {
 }
 
 .ctrl-btn span.ico {
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .ctrl-btn:hover,

@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { GTAAudioEngine } from './audioEngine.js';
 import { GTADioramaStage } from './sceneBuilder.js';
 
@@ -10,11 +14,10 @@ const STORY_SCRIPT = [
     speakerLabel: 'CJ • GROVE STREET',
     text: '¡Mano, qué abuso! Pensé que Los Santos quemaba, pero este calor de Lima en diciembre te derrite hasta los píxeles, bro.',
     tommyAnim: 'Idle',
-    cjAnim: 'Walking',
-    cjFollowUp: { delayMs: 2300, anim: 'Idle' },
+    cjWalkEntrance: true,
     lootVisible: false,
-    camPos: [0.68, 1.42, 3.65],
-    camTarget: [0.05, 0.78, 0.15]
+    camPos: [0.64, 0.72, 1.78],
+    camTarget: [0.14, 0.44, -0.18]
   },
   {
     track: 'line2',
@@ -25,8 +28,8 @@ const STORY_SCRIPT = [
     tommyFollowUp: { delayMs: 3600, anim: 'Idle' },
     cjAnim: 'Idle',
     lootVisible: false,
-    camPos: [-0.72, 1.42, 3.65],
-    camTarget: [-0.08, 0.78, 0.15]
+    camPos: [-0.56, 0.66, 1.48],
+    camTarget: [-0.20, 0.43, -0.18]
   },
   {
     track: 'line3',
@@ -35,10 +38,10 @@ const STORY_SCRIPT = [
     text: '¡Fijo! Traje energía verde estilo Grove Street, provisiones dulces y armamento de puntería fina para que Luis reviente partidas toda la noche.',
     tommyAnim: 'Idle',
     cjAnim: 'Boxing_2',
-    cjFollowUp: { delayMs: 3500, anim: 'Kick_1' },
+    cjFollowUp: { delayMs: 3400, anim: 'Kick_1' },
     lootVisible: true,
-    camPos: [0.0, 1.48, 3.85],
-    camTarget: [-0.02, 0.75, 0.2]
+    camPos: [0.06, 0.64, 1.54],
+    camTarget: [-0.09, 0.36, -0.06]
   },
   {
     track: 'line4',
@@ -49,8 +52,8 @@ const STORY_SCRIPT = [
     tommyFollowUp: { delayMs: 1900, anim: 'Idle' },
     cjAnim: 'Idle',
     lootVisible: true,
-    camPos: [-0.38, 1.45, 3.72],
-    camTarget: [-0.04, 0.75, 0.2]
+    camPos: [-0.28, 0.70, 1.76],
+    camTarget: [-0.09, 0.45, -0.18]
   },
   {
     track: 'line5',
@@ -60,8 +63,8 @@ const STORY_SCRIPT = [
     tommyAnim: 'Idle',
     cjAnim: 'Jumping',
     lootVisible: true,
-    camPos: [0.0, 1.68, 4.35],
-    camTarget: [0.0, 0.88, 0.1]
+    camPos: [0.22, 0.72, 1.88],
+    camTarget: [-0.08, 0.46, -0.18]
   }
 ];
 
@@ -86,9 +89,19 @@ class HologramGTAApp {
     this.stageAREl = document.getElementById('stage-ar');
     this.flashEl = document.getElementById('switch-flash');
 
+    this.radioToastEl = document.getElementById('radio-toast');
+    this.radioStationEl = document.getElementById('radio-station-name');
+    this.radioTrackEl = document.getElementById('radio-track-name');
+    this.radioToastTimer = null;
+
     this.topHudEl = document.getElementById('top-hud');
     this.btnToggleMode = document.getElementById('btn-toggle-mode');
+    this.btnPinAR = document.getElementById('btn-pin-ar');
     this.btnToggleMute = document.getElementById('btn-toggle-mute');
+
+    this.minimapEl = document.getElementById('gta-minimap');
+    this.mmBlipCJ = document.getElementById('mm-blip-cj');
+    this.mmBlipLoot = document.getElementById('mm-blip-loot');
 
     this.arScanEl = document.getElementById('ar-scan-overlay');
     this.btnScanFallback = document.getElementById('btn-scan-fallback');
@@ -120,21 +133,36 @@ class HologramGTAApp {
       }
     });
 
-    // Free 3D Renderer state
+    // Free 3D Renderer & Post-Processing state
     this.freeScene = null;
     this.freeCamera = null;
     this.freeRenderer = null;
+    this.composer = null;
+    this.bloomPass = null;
     this.orbitControls = null;
     this.desiredCamPos = null;
     this.desiredCamTarget = null;
     this.userDraggingCamera = false;
 
-    // MindAR state
+    // MindAR & Adaptive / Pinned Perspective state
     this.mindarThree = null;
+    this.arAnchor = null;
+    this.arSmoothedGroup = new THREE.Group();
     this.arPivot = new THREE.Group();
+    this.arSmoothedGroup.add(this.arPivot);
     this.arRunning = false;
     this.arTargetVisible = false;
+    this.arHasPoseOnce = false;
+    this.arPinned = false;
+    this.arUserYaw = 0;
+    this.arZoomFactor = 1.0;
     this.storyTriggeredOnce = false;
+
+    // Temp vectors for zero-GC matrix decomposition in AR loop
+    this._tPos = new THREE.Vector3();
+    this._tQuat = new THREE.Quaternion();
+    this._tScale = new THREE.Vector3();
+    this._normalCam = new THREE.Vector3();
 
     // Mode & Sequence state
     this.mode = 'splash'; // 'free3d' | 'ar'
@@ -145,7 +173,18 @@ class HologramGTAApp {
     this.projVec = new THREE.Vector3();
 
     this.bindUI();
+    this.bindARTouchGestures();
     this.bootstrap();
+  }
+
+  showRadioToast(station, track) {
+    this.radioStationEl.textContent = station;
+    this.radioTrackEl.textContent = track;
+    this.radioToastEl.classList.add('visible');
+    clearTimeout(this.radioToastTimer);
+    this.radioToastTimer = setTimeout(() => {
+      this.radioToastEl.classList.remove('visible');
+    }, 3600);
   }
 
   bindUI() {
@@ -159,8 +198,18 @@ class HologramGTAApp {
       await this.enterFree3DMode({ playIntro: true });
     });
 
+    // Instant "Pin in front of my live camera" shortcut from AR scan reticle
     this.btnScanFallback.addEventListener('click', async () => {
-      await this.enterFree3DMode({ playIntro: !this.storyTriggeredOnce });
+      await this.audio.unlock();
+      if (this.mode === 'ar' && this.arRunning) {
+        this.setARPinned(true);
+      } else {
+        await this.enterFree3DMode({ playIntro: !this.storyTriggeredOnce });
+      }
+    });
+
+    this.btnPinAR.addEventListener('click', () => {
+      this.setARPinned(!this.arPinned);
     });
 
     this.btnToggleMode.addEventListener('click', async () => {
@@ -186,11 +235,13 @@ class HologramGTAApp {
 
     this.btnRadio.addEventListener('click', async () => {
       await this.audio.unlock();
-      // Cancel active dialogue if user switches to free San Andreas radio
       this.sequenceRunId++;
       this.hideDialogueUI();
       const playing = this.audio.toggleRadioRespect();
       this.btnRadio.classList.toggle('active', playing);
+      if (playing) {
+        this.showRadioToast('RADIO LOS SANTOS FM', 'GTA San Andreas Official Theme • Respect +');
+      }
     });
 
     this.btnAction.addEventListener('click', async () => {
@@ -215,6 +266,66 @@ class HologramGTAApp {
     window.addEventListener('resize', () => this.handleResize());
   }
 
+  // Allow 1-finger horizontal spin and 2-finger pinch zoom while in AR Mode
+  bindARTouchGestures() {
+    let dragging = false;
+    let lastX = 0;
+    let pinchDist0 = 0;
+    let zoom0 = 1.0;
+
+    this.stageAREl.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      lastX = e.clientX;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging || this.mode !== 'ar') return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      this.arUserYaw += dx * 0.007;
+    });
+    window.addEventListener('pointerup', () => {
+      dragging = false;
+    });
+
+    this.stageAREl.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        pinchDist0 = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        zoom0 = this.arZoomFactor;
+      }
+    }, { passive: true });
+
+    this.stageAREl.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchDist0 > 10) {
+        const d = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        this.arZoomFactor = THREE.MathUtils.clamp(zoom0 * (d / pinchDist0), 0.6, 2.2);
+      }
+    }, { passive: true });
+  }
+
+  setARPinned(pinned) {
+    this.arPinned = pinned;
+    this.btnPinAR.classList.toggle('pinned', pinned);
+    this.btnPinAR.textContent = pinned ? '📌 Vista Fijada' : '📌 Fijar Vista';
+    if (pinned) {
+      this.arUserYaw = 0;
+      this.arSmoothedGroup.visible = true;
+      this.arScanEl.classList.remove('visible');
+      if (!this.storyTriggeredOnce) {
+        this.storyTriggeredOnce = true;
+        this.runCinematicStory();
+      }
+    } else if (!this.arTargetVisible) {
+      this.arSmoothedGroup.visible = false;
+      this.arScanEl.classList.add('visible');
+    }
+  }
+
   async bootstrap() {
     this.initFree3DViewport();
     try {
@@ -223,7 +334,6 @@ class HologramGTAApp {
       this.btnStartAR.disabled = false;
       this.btnStart3D.disabled = false;
 
-      // Support ?autostart=3d for automated QA & quick preview links
       const params = new URLSearchParams(window.location.search);
       if (params.get('autostart') === '3d') {
         await this.enterFree3DMode({ playIntro: true });
@@ -241,30 +351,47 @@ class HologramGTAApp {
 
   initFree3DViewport() {
     this.freeScene = new THREE.Scene();
-    this.freeScene.background = new THREE.Color(0x091326);
-    this.freeScene.fog = new THREE.FogExp2(0x0c1933, 0.022);
+    this.freeScene.background = new THREE.Color(0x070d1f);
+    this.freeScene.fog = new THREE.FogExp2(0x140f2d, 0.028);
 
+    // 38 deg cinema lens gives realistic architectural compression without wide-angle distortion
     this.freeCamera = new THREE.PerspectiveCamera(
-      46,
+      38,
       window.innerWidth / window.innerHeight,
       0.08,
-      200
+      180
     );
-    this.freeCamera.position.set(0, 2.2, 5.4);
+    this.freeCamera.position.set(0, 0.82, 2.18);
 
     this.freeRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.freeRenderer.setSize(window.innerWidth, window.innerHeight);
     this.freeRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.freeRenderer.shadowMap.enabled = true;
+    this.freeRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.freeRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.freeRenderer.toneMappingExposure = 1.22;
+    this.freeRenderer.toneMappingExposure = 1.18;
     this.stage3DEl.appendChild(this.freeRenderer.domElement);
 
+    // Selective UnrealBloomPass for neon OCEAN VIEW sign, car lights, flames & fireworks
+    this.composer = new EffectComposer(this.freeRenderer);
+    const renderPass = new RenderPass(this.freeScene, this.freeCamera);
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.32, // subtle neon halo strength
+      0.55, // radius
+      0.84  // high threshold so only bright neon/flames/fireworks bloom
+    );
+    const outputPass = new OutputPass();
+    this.composer.addPass(renderPass);
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(outputPass);
+
     this.orbitControls = new OrbitControls(this.freeCamera, this.freeRenderer.domElement);
-    this.orbitControls.target.set(0, 0.65, 0.15);
+    this.orbitControls.target.set(-0.08, 0.48, -0.18);
     this.orbitControls.enableDamping = true;
-    this.orbitControls.maxPolarAngle = Math.PI * 0.49;
-    this.orbitControls.minDistance = 1.5;
-    this.orbitControls.maxDistance = 16;
+    this.orbitControls.maxPolarAngle = Math.PI * 0.485;
+    this.orbitControls.minDistance = 0.85;
+    this.orbitControls.maxDistance = 12;
 
     this.orbitControls.addEventListener('start', () => {
       this.userDraggingCamera = true;
@@ -288,8 +415,9 @@ class HologramGTAApp {
     this.stageAREl.style.display = 'none';
     this.stage3DEl.style.display = 'block';
     this.arScanEl.classList.remove('visible');
+    this.btnPinAR.style.display = 'none';
 
-    // Re-attach diorama root cleanly to Free 3D Scene at 1:1 world scale
+    this.diorama.setSkyVisible(true);
     this.diorama.root.position.set(0, 0, 0);
     this.diorama.root.rotation.set(0, 0, 0);
     this.diorama.root.scale.setScalar(1);
@@ -297,6 +425,7 @@ class HologramGTAApp {
 
     this.splashEl.classList.add('hidden');
     this.topHudEl.classList.add('visible');
+    this.minimapEl.classList.add('visible');
     this.bottomDockEl.classList.add('visible');
     this.btnToggleMode.textContent = '📷 Cámara RA';
     this.handleResize();
@@ -310,6 +439,7 @@ class HologramGTAApp {
   async enterARMode() {
     this.splashEl.classList.add('hidden');
     this.topHudEl.classList.add('visible');
+    this.minimapEl.classList.add('visible');
     this.bottomDockEl.classList.add('visible');
 
     try {
@@ -321,24 +451,28 @@ class HologramGTAApp {
           uiLoading: 'no',
           uiScanning: 'no',
           uiError: 'no',
-          filterMinCF: 0.001,
-          filterBeta: 0.01,
+          filterMinCF: 0.0008,
+          filterBeta: 0.008,
           warmupTolerance: 3,
-          missTolerance: 8
+          missTolerance: 10
         });
 
+        this.mindarThree.renderer.shadowMap.enabled = true;
+        this.mindarThree.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         this.mindarThree.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.mindarThree.renderer.toneMappingExposure = 1.22;
+        this.mindarThree.renderer.toneMappingExposure = 1.2;
 
-        const anchor = this.mindarThree.addAnchor(0);
-        // Printed QR card is ~40% of box lid -> diorama spans 1.62x card width to fill 100% of lid
-        // Rx(+90 deg) makes the hotel & characters stand upright out of the horizontal box lid!
-        this.arPivot.rotation.x = Math.PI / 2;
-        this.arPivot.scale.setScalar(1.62 / 10.6);
-        anchor.group.add(this.arPivot);
+        this.arAnchor = this.mindarThree.addAnchor(0);
+        this.mindarThree.scene.add(this.arSmoothedGroup);
 
-        anchor.onTargetFound = () => {
+        // Base scale: QR card is ~40% of lid -> diorama spans ~1.65x QR width
+        this.arBaseScale = 1.65 / 9.2;
+        this.arPivot.scale.setScalar(this.arBaseScale);
+        this.arPivot.rotation.x = 0.30; // starts in flattering front-facing hero tilt
+
+        this.arAnchor.onTargetFound = () => {
           this.arTargetVisible = true;
+          this.arSmoothedGroup.visible = true;
           this.arScanEl.classList.remove('visible');
           if (!this.storyTriggeredOnce) {
             this.storyTriggeredOnce = true;
@@ -346,33 +480,104 @@ class HologramGTAApp {
           }
         };
 
-        anchor.onTargetLost = () => {
+        this.arAnchor.onTargetLost = () => {
           this.arTargetVisible = false;
-          if (this.mode === 'ar') {
+          if (this.mode === 'ar' && !this.arPinned) {
+            this.arSmoothedGroup.visible = false;
             this.arScanEl.classList.add('visible');
           }
         };
       }
 
       this.mode = 'ar';
+      this.arPinned = false;
+      this.arHasPoseOnce = false;
+      this.arUserYaw = 0;
+      this.arZoomFactor = 1.0;
+      this.btnPinAR.style.display = 'inline-block';
+      this.btnPinAR.classList.remove('pinned');
+      this.btnPinAR.textContent = '📌 Fijar Vista';
+
       this.stage3DEl.style.display = 'none';
       this.stageAREl.style.display = 'block';
       this.btnToggleMode.textContent = '🕹️ Modo 3D Libre';
 
+      // Hide 3D sky dome so live rear camera video shows behind Ocean View Hotel!
+      this.diorama.setSkyVisible(false);
+      this.diorama.root.position.set(0, 0, 0);
+      this.diorama.root.rotation.set(0, 0, 0);
+      this.diorama.root.scale.setScalar(1);
       this.arPivot.add(this.diorama.root);
+
       this.arTargetVisible = false;
+      this.arSmoothedGroup.visible = false;
       this.arScanEl.classList.add('visible');
 
       await this.mindarThree.start();
       this.arRunning = true;
 
       this.mindarThree.renderer.setAnimationLoop(() => {
+        this.updateARPerspective();
         this.mindarThree.renderer.render(this.mindarThree.scene, this.mindarThree.camera);
       });
     } catch (err) {
       console.warn('AR Camera unavailable, falling back to Free 3D Mode:', err);
       await this.enterFree3DMode({ playIntro: !this.storyTriggeredOnce });
     }
+  }
+
+  // Solves the "top-down roof view" when scanning vertical monitors OR looking straight down,
+  // while keeping stable tabletop perspective & supporting 1-tap "📌 Fijar Vista" camera lock!
+  updateARPerspective() {
+    if (!this.mindarThree) return;
+    const cam = this.mindarThree.camera;
+
+    if (this.arPinned) {
+      // Pin hologram steadily in ideal front hero perspective over live camera feed (zero gyro drift)
+      const S = 600;
+      const fX = cam.projectionMatrix.elements[0] || 1.35;
+      const depth = 1.02 * S * fX;
+      this._tPos.set(0, -0.11 * S, -depth);
+      this._tQuat.identity();
+      this._tScale.setScalar(S);
+
+      this.arSmoothedGroup.visible = true;
+      this.arSmoothedGroup.position.lerp(this._tPos, 0.22);
+      this.arSmoothedGroup.quaternion.slerp(this._tQuat, 0.22);
+      this.arSmoothedGroup.scale.lerp(this._tScale, 0.22);
+
+      this.arPivot.rotation.x = THREE.MathUtils.lerp(this.arPivot.rotation.x, 0.22, 0.18);
+      this.arPivot.rotation.y = THREE.MathUtils.lerp(this.arPivot.rotation.y, this.arUserYaw, 0.22);
+      this.arPivot.scale.setScalar(this.arBaseScale * this.arZoomFactor);
+      return;
+    }
+
+    if (!this.arTargetVisible || !this.arAnchor) return;
+
+    this.arAnchor.group.matrix.decompose(this._tPos, this._tQuat, this._tScale);
+    if (this._tScale.x < 1e-4) return;
+
+    if (!this.arHasPoseOnce) {
+      this.arSmoothedGroup.position.copy(this._tPos);
+      this.arSmoothedGroup.quaternion.copy(this._tQuat);
+      this.arSmoothedGroup.scale.copy(this._tScale);
+      this.arHasPoseOnce = true;
+    } else {
+      this.arSmoothedGroup.position.lerp(this._tPos, 0.22);
+      this.arSmoothedGroup.quaternion.slerp(this._tQuat, 0.18);
+      this.arSmoothedGroup.scale.lerp(this._tScale, 0.22);
+    }
+
+    // Compute QR plane normal in phone camera space:
+    // - Vertical PC monitor or top-down phone scan -> normalCam ≈ (0, 0, +1) -> viewPitch ≈ 0 -> 14° front view!
+    // - Diagonal view across flat tabletop box lid -> normalCam.y > 0 -> stands upright on table!
+    this._normalCam.set(0, 0, 1).applyQuaternion(this.arSmoothedGroup.quaternion).normalize();
+    const viewPitch = Math.atan2(Math.max(0, this._normalCam.y), Math.max(0.08, Math.abs(this._normalCam.z)));
+    const desiredRotX = THREE.MathUtils.clamp(0.24 + viewPitch * 0.88, 0.22, Math.PI * 0.46);
+
+    this.arPivot.rotation.x = THREE.MathUtils.lerp(this.arPivot.rotation.x, desiredRotX, 0.15);
+    this.arPivot.rotation.y = THREE.MathUtils.lerp(this.arPivot.rotation.y, this.arUserYaw, 0.2);
+    this.arPivot.scale.setScalar(this.arBaseScale * this.arZoomFactor);
   }
 
   triggerSwitchFlash() {
@@ -387,12 +592,13 @@ class HologramGTAApp {
   // Authentic 3-step GTA V Character Switch camera drop
   async playGTAVCharacterSwitchIntro(runId) {
     const altitudes = [
-      { pos: [0, 11.5, 6.2], target: [0, 0.4, 0] },
-      { pos: [0, 5.8, 4.6], target: [0, 0.5, 0.15] },
-      { pos: [0, 1.52, 3.85], target: [0, 0.78, 0.15] }
+      { pos: [0, 7.8, 4.4], target: [0, 0.35, -0.15] },
+      { pos: [0, 3.4, 2.85], target: [0, 0.42, -0.18] },
+      { pos: [0.64, 0.72, 1.78], target: [0.14, 0.44, -0.18] }
     ];
 
     this.audio.playRadioTune();
+    this.showRadioToast('VICE CITY × LOS SANTOS', 'Sintonizando Entrega VIP: Luis...');
 
     for (let i = 0; i < altitudes.length; i++) {
       if (this.sequenceRunId !== runId) return;
@@ -405,7 +611,7 @@ class HologramGTAApp {
         this.orbitControls.target.set(...step.target);
         this.orbitControls.update();
       }
-      await this.sleep(580);
+      await this.sleep(560);
     }
   }
 
@@ -435,6 +641,8 @@ class HologramGTAApp {
     this.hideDialogueUI();
     this.missionPassedEl.classList.remove('visible');
     this.diorama.setLootVisible(false);
+    this.mmBlipLoot.classList.remove('visible');
+    this.diorama.resetCharacterPositions();
     this.diorama.playAnimation('tommy', 'Idle');
     this.diorama.playAnimation('cj', 'Idle');
 
@@ -446,9 +654,16 @@ class HologramGTAApp {
     for (const step of STORY_SCRIPT) {
       if (this.sequenceRunId !== runId) return;
 
-      this.diorama.setLootVisible(Boolean(step.lootVisible));
+      const showLoot = Boolean(step.lootVisible);
+      this.diorama.setLootVisible(showLoot);
+      this.mmBlipLoot.classList.toggle('visible', showLoot);
+
       this.diorama.playAnimation('tommy', step.tommyAnim);
-      this.diorama.playAnimation('cj', step.cjAnim);
+      if (step.cjWalkEntrance) {
+        this.diorama.triggerCJWalkEntrance();
+      } else if (step.cjAnim) {
+        this.diorama.playAnimation('cj', step.cjAnim);
+      }
 
       if (step.cjFollowUp) {
         setTimeout(() => {
@@ -473,7 +688,7 @@ class HologramGTAApp {
       this.showDialogueUI(step);
       await this.audio.playTrack(step.track, { volume: 1.0 });
       if (this.sequenceRunId !== runId) return;
-      await this.sleep(260);
+      await this.sleep(240);
     }
 
     // Grand Finale: MISSION PASSED + Official GTA San Andreas Respect Theme + 3D Fireworks
@@ -481,15 +696,15 @@ class HologramGTAApp {
     this.audio.stopAmbientPad();
     this.hideDialogueUI();
 
-    this.desiredCamPos = new THREE.Vector3(0, 1.75, 4.25);
-    this.desiredCamTarget = new THREE.Vector3(0, 0.72, 0.15);
+    this.desiredCamPos = new THREE.Vector3(0, 1.08, 3.25);
+    this.desiredCamTarget = new THREE.Vector3(0, 0.82, -0.35);
 
     this.diorama.playAnimation('tommy', 'Boxing_1');
     this.diorama.playAnimation('cj', 'Jumping');
     this.triggerSwitchFlash();
+    this.showRadioToast('MISSION PASSED!', 'GTA San Andreas Theme • ¡Feliz Navidad, Luis!');
     this.missionPassedEl.classList.add('visible');
 
-    // Launch celebratory fireworks bursts across the finale music
     this.diorama.launchFireworks(5);
     this.audio.playFireworkPop();
     setTimeout(() => {
@@ -511,12 +726,19 @@ class HologramGTAApp {
     this.diorama.playAnimation('tommy', 'Idle');
     this.diorama.playAnimation('cj', 'Idle');
 
-    // Smoothly auto-hide banner shortly after Respect jingle ends so scene stays interactive
     setTimeout(() => {
       if (this.sequenceRunId === runId) {
         this.missionPassedEl.classList.remove('visible');
       }
     }, 1500);
+  }
+
+  updateMinimapBlips() {
+    if (!this.mmBlipCJ || !this.diorama.characters.cj) return;
+    // Map CJ X from [-0.34 (Tommy=41%) .. +1.05 (entrance=80%)] onto minimap radar percentage
+    const cjX = this.diorama.characters.cj.position.x;
+    const pct = THREE.MathUtils.clamp(51 + cjX * 26, 35, 84);
+    this.mmBlipCJ.style.left = `${pct.toFixed(1)}%`;
   }
 
   updateSpeechBubblePosition() {
@@ -525,8 +747,7 @@ class HologramGTAApp {
       this.mode === 'ar' && this.mindarThree ? this.mindarThree.camera : this.freeCamera;
     if (!activeCam) return;
 
-    if (this.mode === 'ar' && !this.arTargetVisible) {
-      // Pin bubble neatly at top center if user looks away while audio finishes
+    if (this.mode === 'ar' && !this.arTargetVisible && !this.arPinned) {
       this.bubbleEl.style.left = '50%';
       this.bubbleEl.style.top = '150px';
       return;
@@ -535,16 +756,16 @@ class HologramGTAApp {
     this.diorama.getCharacterHeadWorldPosition(this.activeSpeaker, this.projVec);
     this.projVec.project(activeCam);
 
-    if (this.projVec.z > 1) return; // behind camera
+    if (this.projVec.z > 1) return;
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const rawX = (this.projVec.x * 0.5 + 0.5) * vw;
-    const rawY = (-this.projVec.y * 0.5 + 0.5) * vh - 14;
+    const rawY = (-this.projVec.y * 0.5 + 0.5) * vh - 12;
 
-    const halfW = Math.min(vw * 0.43, 168);
+    const halfW = Math.min(vw * 0.42, 160);
     const clampedX = Math.max(halfW + 12, Math.min(vw - halfW - 12, rawX));
-    const clampedY = Math.max(135, Math.min(vh - 155, rawY));
+    const clampedY = Math.max(132, Math.min(vh - 155, rawY));
 
     this.bubbleEl.style.left = `${clampedX}px`;
     this.bubbleEl.style.top = `${clampedY}px`;
@@ -552,9 +773,17 @@ class HologramGTAApp {
 
   handleResize() {
     if (this.freeCamera && this.freeRenderer) {
-      this.freeCamera.aspect = window.innerWidth / window.innerHeight;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      this.freeCamera.aspect = w / h;
       this.freeCamera.updateProjectionMatrix();
-      this.freeRenderer.setSize(window.innerWidth, window.innerHeight);
+      this.freeRenderer.setSize(w, h);
+      if (this.composer) {
+        this.composer.setSize(w, h);
+      }
+      if (this.bloomPass) {
+        this.bloomPass.setSize(w, h);
+      }
     }
   }
 
@@ -563,14 +792,19 @@ class HologramGTAApp {
     const dt = Math.min(this.clock.getDelta(), 0.1);
 
     this.diorama.update(dt);
+    this.updateMinimapBlips();
 
     if (this.mode === 'free3d' && this.freeRenderer) {
       if (this.desiredCamPos && !this.userDraggingCamera) {
-        this.freeCamera.position.lerp(this.desiredCamPos, Math.min(1, dt * 2.4));
-        this.orbitControls.target.lerp(this.desiredCamTarget, Math.min(1, dt * 2.8));
+        this.freeCamera.position.lerp(this.desiredCamPos, Math.min(1, dt * 2.5));
+        this.orbitControls.target.lerp(this.desiredCamTarget, Math.min(1, dt * 2.9));
       }
       this.orbitControls.update();
-      this.freeRenderer.render(this.freeScene, this.freeCamera);
+      if (this.composer) {
+        this.composer.render();
+      } else {
+        this.freeRenderer.render(this.freeScene, this.freeCamera);
+      }
     }
 
     this.updateSpeechBubblePosition();

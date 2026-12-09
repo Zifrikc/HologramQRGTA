@@ -11,8 +11,18 @@
   <div id="stage-3d"></div>
   <div id="stage-ar"></div>
 
-  <!-- GTA V Character Switch Flash -->
+  <!-- Subtle Cinematic Vignette & GTA V Switch Flash -->
+  <div id="cinema-vignette"></div>
   <div id="switch-flash"></div>
+
+  <!-- GTA Radio Station Tuning Pop-up -->
+  <div id="radio-toast">
+    <span class="radio-disc">📻</span>
+    <div class="radio-meta">
+      <div class="radio-station" id="radio-station-name">FLASH FM × LOS SANTOS</div>
+      <div class="radio-track" id="radio-track-name">Entrega Navideña VIP • Luis</div>
+    </div>
+  </div>
 
   <!-- Splash Screen (Unlocks Camera + Mobile WebAudio) -->
   <div id="splash-screen">
@@ -50,11 +60,31 @@
   <div id="top-hud">
     <div class="hud-left">
       <button class="hud-pill" id="btn-toggle-mode">🕹️ Modo 3D Libre</button>
+      <button class="hud-pill hud-pin-btn" id="btn-pin-ar" style="display: none;">📌 Fijar Vista</button>
       <button class="hud-pill" id="btn-toggle-mute" aria-label="Silenciar o activar sonido">🔊 Audio</button>
     </div>
     <div class="hud-right">
       <div class="wanted-stars">★★★★★</div>
-      <div class="gta-cash">VIP LUIS • 12:25</div>
+      <div class="gta-cash">$25,122,026</div>
+      <div class="gta-sub-clock">VIP LUIS • OCEAN DR</div>
+    </div>
+  </div>
+
+  <!-- Authentic GTA V Bottom-Left GPS Minimap Radar -->
+  <div id="gta-minimap">
+    <div class="minimap-screen">
+      <div class="mm-water"></div>
+      <div class="mm-hotel">OCEAN VIEW</div>
+      <div class="mm-road-h"></div>
+      <div class="mm-road-v"></div>
+      <div class="mm-blip mm-tommy" title="Tommy Vercetti">T</div>
+      <div class="mm-blip mm-cj" id="mm-blip-cj" title="CJ">CJ</div>
+      <div class="mm-blip mm-loot" id="mm-blip-loot" title="Loot VIP Luis">★</div>
+    </div>
+    <div class="minimap-bars">
+      <div class="mm-bar mm-health"><span></span></div>
+      <div class="mm-bar mm-armor"><span></span></div>
+      <div class="mm-bar mm-special"><span></span></div>
     </div>
   </div>
 
@@ -64,9 +94,9 @@
       <div class="scan-line"></div>
     </div>
     <div class="scan-hint">
-      <div>Apunta al <b>QR central de la tapa azul</b> para anclar el holograma 3D.</div>
+      <div>Apunta al <b>QR central de la tapa azul</b> (o pulsa <b>📌 Fijar Vista</b> arriba para anclarlo frente a tu cámara).</div>
       <button class="scan-fallback-btn" id="btn-scan-fallback">
-        ¿Poca luz o ya abriste la caja? Ver en 3D Libre
+        📌 Fijar Holograma Frente a mi Cámara Ahora
       </button>
     </div>
   </div>
@@ -87,7 +117,7 @@
       <div class="mp-luis">¡FELIZ NAVIDAD, LUIS!</div>
       <div class="mp-respect">RESPECT +999</div>
       <div class="mp-loot-tags">
-        <span class="mp-tag">🎯 Precisión Gamer</span>
+        <span class="mp-tag">🖱️ Precisión Gamer G304</span>
         <span class="mp-tag">⚡ Energía Grove St.</span>
         <span class="mp-tag">🍬 Provisiones VIP</span>
       </div>
