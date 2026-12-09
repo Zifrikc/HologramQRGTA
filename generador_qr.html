@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estudio de Impresión QR (40% Tapa) &amp; Palmeras — HologramQRGTA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #070e1f;
+      color: #f1f5f9;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      padding: 24px 16px 60px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .back-link {
+      color: #00f0ff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    h1 {
+      font-family: Impact, 'Arial Black', sans-serif;
+      font-size: 28px;
+      letter-spacing: 1px;
+      color: #00f0ff;
+      text-transform: uppercase;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+    @media (min-width: 820px) {
+      .grid { grid-template-columns: 1.15fr 0.85fr; }
+    }
+    .card {
+      background: rgba(11, 22, 46, 0.9);
+      border: 1px solid rgba(0, 240, 255, 0.4);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .card h2 {
+      font-size: 17px;
+      color: #ffd147;
+      margin-bottom: 10px;
+    }
+    .card p {
+      font-size: 13.5px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 2px solid #00a8ff;
+      display: block;
+      background: #061024;
+    }
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin: 12px 0 5px;
+    }
+    input[type="text"],
+    input[type="range"] {
+      width: 100%;
+    }
+    input[type="text"] {
+      background: #050b18;
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 8px;
+      color: #fff;
+      padding: 10px 12px;
+      font-size: 13.5px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    button {
+      flex: 1;
+      min-width: 155px;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-cyan {
+      background: linear-gradient(90deg, #0077ff, #00e5ff);
+      color: #04101f;
+    }
+    .btn-pink {
+      background: linear-gradient(90deg, #ff007f, #9d00ff);
+      color: #fff;
+    }
+    .btn-gold {
+      background: linear-gradient(90deg, #ffd147, #ff9900);
+      color: #08101e;
+    }
+    #compile-status {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: #39ff14;
+      min-height: 18px;
+    }
+    .tips-list {
+      font-size: 13px;
+      color: #cbd5e1;
+      padding-left: 18px;
+      line-height: 1.55;
+    }
+
+    /* Calibrated physical print layout (~40% of 50x30 cm lid = ~24 x 18 cm on A4 landscape) */
+    #print-sheet {
+      display: none;
+    }
+    @media print {
+      @page { size: A4 landscape; margin: 8mm; }
+      body { background: #fff; padding: 0; }
+      .no-print { display: none !important; }
+      #print-sheet {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+      }
+      #print-img {
+        width: var(--print-width-cm, 24cm);
+        height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container no-print">
+    <div class="top-nav">
+      <h1>🖨️ Estudio de Tapa QR (40%) + Palmeras GTA</h1>
+      <a class="back-link" href="./index.html">← Volver al Holograma 3D</a>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Tarjeta QR Central + Marcador AR (40% de la Tapa)</h2>
+        <p>
+          Esta tarjeta combina con tus bordes de cinta azul y palmeras. Al cubrir ~40% del centro de tu tapa de 50×30 cm (aprox. <b>24 × 18 cm</b> en una hoja A4), el holograma del Hotel Ocean View se expande automáticamente hasta cubrir toda la caja.
+        </p>
+        <canvas id="qr-card-canvas" width="1200" height="900"></canvas>
+
+        <label for="url-input">URL HTTPS donde publicarás la web (GitHub Pages / Vercel):</label>
+        <input
+          type="text"
+          id="url-input"
+          value="https://zifrikc.github.io/HologramQRGTA/"
+        />
+
+        <label for="size-slider">
+          Ancho físico al imprimir en hoja A4: <span id="size-val">24</span> cm (~40% de tapa 50×30 cm)
+        </label>
+        <input type="range" id="size-slider" min="16" max="28" value="24" />
+
+        <div class="btn-row">
+          <button class="btn-cyan" id="btn-update-qr">🔄 Actualizar URL en QR</button>
+          <button class="btn-gold" id="btn-download-png">⬇️ Descargar PNG Tapa</button>
+          <button class="btn-pink" id="btn-print-a4">🖨️ Imprimir Tapa A4</button>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-cyan" id="btn-compile-mind">
+            🧠 Recompilar target.mind (si cambiaste la URL)
+          </button>
+        </div>
+        <div id="compile-status">
+          Marcador actual precompilado y listo en public/targets/target.mind (2,765 puntos AR).
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Palmeras Neón GTA Recortables (Para Bordes Azules)</h2>
+        <p>
+          Lámina opcional lista para descargar e imprimir con siluetas de palmeras estilo Vice City / Los Santos y borde azul eléctrico para recortar y pegar sobre la cinta azul de la caja:
+        </p>
+        <canvas id="palms-canvas" width="800" height="600"></canvas>
+        <div class="btn-row">
+          <button class="btn-gold" id="btn-download-palms">🌴 Descargar Lámina de Palmeras PNG</button>
+        </div>
+
+        <h2 style="margin-top: 20px;">Tips de Montaje Físico en la Caja</h2>
+        <ul class="tips-list">
+          <li>Imprime la tarjeta QR en <b>papel mate</b> (adhesivo o bond grueso, sin cinta transparente brillante encima del QR) para evitar reflejos de focos.</li>
+          <li>Pega la tarjeta QR centrada en la tapa (~40% del área) y rodea los bordes de la caja con tu cinta de agua azul y las palmeras recortadas.</li>
+          <li>Si cambias la URL de despliegue, pulsa <b>Recompilar target.mind</b> y reemplaza el archivo en <code>public/targets/target.mind</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated calibrated print output -->
+  <div id="print-sheet">
+    <img id="print-img" alt="Tarjeta QR Imprimible GTA Luis" />
+  </div>
+
+  <script type="module">
+    import QRCode from 'qrcode';
+
+    const cardCanvas = document.getElementById('qr-card-canvas');
+    const ctx = cardCanvas.getContext('2d');
+    const urlInput = document.getElementById('url-input');
+    const sizeSlider = document.getElementById('size-slider');
+    const sizeVal = document.getElementById('size-val');
+    const printImg = document.getElementById('print-img');
+    const statusEl = document.getElementById('compile-status');
+
+    const baseImg = new Image();
+    baseImg.crossOrigin = 'anonymous';
+    baseImg.src = './targets/card_frame_base.jpg';
+
+    function drawStar(c, cx, cy, rOut = 10, rIn = 4.5) {
+      c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+        const r = i % 2 === 0 ? rOut : rIn;
+        const px = cx + r * Math.cos(ang);
+        const py = cy + r * Math.sin(ang);
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.closePath();
+      c.fill();
+    }
+
+    async function renderQRCard(targetUrl) {
+      await new Promise((resolve) => {
+        if (baseImg.complete && baseImg.naturalWidth > 0) resolve();
+        else baseImg.onload = resolve;
+      });
+
+      ctx.clearRect(0, 0, 1200, 900);
+      ctx.drawImage(baseImg, 0, 0, 1200, 900);
+
+      // Inner dark navy square detected at [357, 207] -> [842, 692]
+      const cx = 600;
+      const topY = 207;
+
+      ctx.textAlign = 'center';
+      ctx.font = '900 34px Impact, "Arial Black", sans-serif';
+      ctx.fillStyle = '#ff008c';
+      ctx.fillText('GRAND THEFT NAVIDAD', cx + 2, topY + 46 + 2);
+      ctx.fillStyle = '#00f5ff';
+      ctx.fillText('GRAND THEFT NAVIDAD', cx, topY + 46);
+
+      // Generate crisp QR on offscreen canvas
+      const qrOff = document.createElement('canvas');
+      await QRCode.toCanvas(qrOff, targetUrl.trim() || 'https://zifrikc.github.io/HologramQRGTA/', {
+        errorCorrectionLevel: 'H',
+        margin: 3,
+        width: 344,
+        color: { dark: '#071124', light: '#FFFFFF' }
+      });
+
+      const qrSize = 344;
+      const pad = 8;
+      const cardL = cx - qrSize / 2 - pad;
+      const cardT = topY + 64;
+      const cardW = qrSize + pad * 2;
+      const cardH = qrSize + pad * 2;
+
+      // Cyan outer glow frame + white QR plate
+      ctx.fillStyle = '#00e5ff';
+      ctx.beginPath();
+      ctx.roundRect(cardL - 3, cardT - 3, cardW + 6, cardH + 6, 16);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(cardL, cardT, cardW, cardH, 13);
+      ctx.fill();
+
+      ctx.drawImage(qrOff, cx - qrSize / 2, cardT + pad, qrSize, qrSize);
+
+      // Gold footer with vector stars
+      const subY = cardT + cardH + 31;
+      ctx.font = '800 22px "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#000000';
+      ctx.fillText('ENTREGA VIP: LUIS', cx + 1, subY + 1);
+      ctx.fillStyle = '#ffd746';
+      ctx.fillText('ENTREGA VIP: LUIS', cx, subY);
+
+      drawStar(ctx, cx - 122, subY - 7, 9, 4.2);
+      drawStar(ctx, cx + 122, subY - 7, 9, 4.2);
+
+      printImg.src = cardCanvas.toDataURL('image/png');
+    }
+
+    // Draw printable GTA Vice City / Blue-Border Palm Tree Cutouts sheet
+    function renderPalmCutoutsSheet() {
+      const pCanvas = document.getElementById('palms-canvas');
+      const pCtx = pCanvas.getContext('2d');
+      pCtx.fillStyle = '#ffffff';
+      pCtx.fillRect(0, 0, pCanvas.width, pCanvas.height);
+
+      const spots = [
+        { x: 200, y: 280, scale: 1.0, flip: 1, hue: '#00a8ff' },
+        { x: 600, y: 280, scale: 1.0, flip: -1, hue: '#00d4ff' },
+        { x: 200, y: 560, scale: 0.85, flip: -1, hue: '#0077ff' },
+        { x: 600, y: 560, scale: 0.85, flip: 1, hue: '#ff0080' }
+      ];
+
+      spots.forEach((sp) => {
+        pCtx.save();
+        pCtx.translate(sp.x, sp.y);
+        pCtx.scale(sp.scale * sp.flip, sp.scale);
+
+        // Dashed scissor cut guide circle/arch
+        pCtx.strokeStyle = '#94a3b8';
+        pCtx.setLineDash([6, 6]);
+        pCtx.lineWidth = 1.5;
+        pCtx.strokeRect(-145, -245, 290, 260);
+        pCtx.setLineDash([]);
+
+        // Sunset neon disc backdrop with blue water-tape accent ring
+        const grad = pCtx.createLinearGradient(0, -220, 0, -20);
+        grad.addColorStop(0, '#071a3e');
+        grad.addColorStop(0.55, '#0099ff');
+        grad.addColorStop(1, '#ff5db1');
+        pCtx.fillStyle = grad;
+        pCtx.beginPath();
+        pCtx.arc(0, -125, 108, 0, Math.PI * 2);
+        pCtx.fill();
+        pCtx.lineWidth = 6;
+        pCtx.strokeStyle = sp.hue;
+        pCtx.stroke();
+
+        // Curved GTA Palm Silhouette
+        pCtx.strokeStyle = '#050b18';
+        pCtx.lineWidth = 16;
+        pCtx.lineCap = 'round';
+        pCtx.beginPath();
+        pCtx.moveTo(-12, 0);
+        pCtx.quadraticCurveTo(22, -90, 8, -165);
+        pCtx.stroke();
+
+        // Palm Fronds
+        const frondAngles = [-2.5, -2.0, -1.4, -0.7, -0.2, 0.35, 0.9];
+        pCtx.fillStyle = '#050b18';
+        frondAngles.forEach((a) => {
+          pCtx.save();
+          pCtx.translate(8, -165);
+          pCtx.rotate(a);
+          pCtx.beginPath();
+          pCtx.moveTo(0, 0);
+          pCtx.quadraticCurveTo(45, -22, 92, 12);
+          pCtx.quadraticCurveTo(42, -2, 0, 0);
+          pCtx.fill();
+          pCtx.restore();
+        });
+
+        // Glowing Christmas lights dots on trunk
+        const lights = ['#00f5ff', '#ffd147', '#39ff14', '#ff007f'];
+        for (let l = 0; l < 6; l++) {
+          pCtx.fillStyle = lights[l % lights.length];
+          pCtx.beginPath();
+          pCtx.arc(6 + Math.sin(l) * 5, -25 - l * 22, 4.5, 0, Math.PI * 2);
+          pCtx.fill();
+        }
+
+        pCtx.restore();
+      });
+    }
+
+    sizeSlider.addEventListener('input', () => {
+      sizeVal.textContent = sizeSlider.value;
+      document.documentElement.style.setProperty('--print-width-cm', `${sizeSlider.value}cm`);
+    });
+
+    document.getElementById('btn-update-qr').addEventListener('click', () => {
+      renderQRCard(urlInput.value);
+      statusEl.textContent = 'QR actualizado en vista previa. Si cambiaste la URL final, pulsa "Recompilar target.mind".';
+    });
+
+    document.getElementById('btn-download-png').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = 'qr_tapa_caja_luis.png';
+      a.href = cardCanvas.toDataURL('image/png');
+      a.click();
+    });
+
+    document.getElementById('btn-print-a4').addEventListener('click', () => {
+      document.documentElement.style.setProperty('--print-width-cm', `${sizeSlider.value}cm`);
+      window.print();
+    });
+
+    document.getElementById('btn-download-palms').addEventListener('click', () => {
+      const pCanvas = document.getElementById('palms-canvas');
+      const a = document.createElement('a');
+      a.download = 'palmeras_gta_recortables.png';
+      a.href = pCanvas.toDataURL('image/png');
+      a.click();
+    });
+
+    document.getElementById('btn-compile-mind').addEventListener('click', async () => {
+      try {
+        statusEl.textContent = 'Compilando marcador AR target.mind en el navegador (0%)...';
+        await renderQRCard(urlInput.value);
+        const { Compiler } = await import('mind-ar/dist/mindar-image.prod.js');
+        const compiler = new Compiler();
+
+        const img = new Image();
+        img.src = cardCanvas.toDataURL('image/png');
+        await new Promise((r) => (img.onload = r));
+
+        await compiler.compileImageTargets([img], (pct) => {
+          statusEl.textContent = `Compilando target.mind: ${pct.toFixed(0)}%...`;
+        });
+        const buffer = compiler.exportData();
+        const blob = new Blob([buffer], { type: 'application/octet-stream' });
+        const a = document.createElement('a');
+        a.download = 'target.mind';
+        a.href = URL.createObjectURL(blob);
+        a.click();
+        statusEl.textContent = '¡Listo! Se descargó target.mind actualizado. Colócalo en public/targets/target.mind.';
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = `Error compilando: ${err.message}`;
+      }
+    });
+
+    renderQRCard(urlInput.value);
+    renderPalmCutoutsSheet();
+    window.__QR_STUDIO_READY = true;
+  </script>
+</body>
+</html>

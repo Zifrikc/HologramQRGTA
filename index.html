@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Grand Theft Navidad — Entrega VIP: Luis</title>
+  <link rel="stylesheet" href="./src/styles.css" />
+</head>
+<body>
+  <!-- 3D Free Viewport & MindAR Camera Viewport -->
+  <div id="stage-3d"></div>
+  <div id="stage-ar"></div>
+
+  <!-- GTA V Character Switch Flash -->
+  <div id="switch-flash"></div>
+
+  <!-- Splash Screen (Unlocks Camera + Mobile WebAudio) -->
+  <div id="splash-screen">
+    <div class="splash-card">
+      <div class="gta-badge">Vice City × San Andreas • Holograma RA</div>
+      <h1 class="splash-title">Grand Theft<br />Navidad</h1>
+      <div class="splash-recipient">★ ENTREGA VIP: LUIS ★</div>
+      <p class="splash-desc">
+        Apunta la cámara al código QR en la tapa azul de tu regalo para desplegar el holograma 3D con audio, o ábrelo en Modo 3D Libre.
+      </p>
+
+      <div class="loader-wrap">
+        <div class="loader-bar-bg">
+          <div class="loader-bar-fill" id="loader-fill"></div>
+        </div>
+        <div class="loader-text" id="loader-text">Preparando Hotel Ocean View, Tommy y CJ...</div>
+      </div>
+
+      <div class="cta-stack">
+        <button class="btn-primary" id="btn-start-ar" disabled>
+          ▶ Activar Holograma sobre la Caja (RA)
+        </button>
+        <button class="btn-secondary" id="btn-start-3d" disabled>
+          🕹️ Ver sin Cámara (Modo 3D Libre)
+        </button>
+      </div>
+
+      <a class="print-link" href="./generador_qr.html">
+        🖨️ Abrir Estudio de Tarjeta QR &amp; Palmeras para Imprimir
+      </a>
+    </div>
+  </div>
+
+  <!-- Top GTA HUD -->
+  <div id="top-hud">
+    <div class="hud-left">
+      <button class="hud-pill" id="btn-toggle-mode">🕹️ Modo 3D Libre</button>
+      <button class="hud-pill" id="btn-toggle-mute" aria-label="Silenciar o activar sonido">🔊 Audio</button>
+    </div>
+    <div class="hud-right">
+      <div class="wanted-stars">★★★★★</div>
+      <div class="gta-cash">VIP LUIS • 12:25</div>
+    </div>
+  </div>
+
+  <!-- AR Camera Reticle while searching for the 40%-lid QR card -->
+  <div id="ar-scan-overlay">
+    <div class="scan-frame">
+      <div class="scan-line"></div>
+    </div>
+    <div class="scan-hint">
+      <div>Apunta al <b>QR central de la tapa azul</b> para anclar el holograma 3D.</div>
+      <button class="scan-fallback-btn" id="btn-scan-fallback">
+        ¿Poca luz o ya abriste la caja? Ver en 3D Libre
+      </button>
+    </div>
+  </div>
+
+  <!-- 3D-Projected Floating Speech Bubble -->
+  <div id="speech-bubble">
+    <div class="bubble-header">
+      <span class="bubble-speaker" id="bubble-speaker">CJ • GROVE STREET</span>
+      <span class="voice-bars"><span></span><span></span><span></span></span>
+    </div>
+    <div class="bubble-text" id="bubble-text"></div>
+  </div>
+
+  <!-- MISSION PASSED Finale Banner -->
+  <div id="mission-passed">
+    <div class="mp-card">
+      <div class="mp-title">MISSION PASSED!</div>
+      <div class="mp-luis">¡FELIZ NAVIDAD, LUIS!</div>
+      <div class="mp-respect">RESPECT +999</div>
+      <div class="mp-loot-tags">
+        <span class="mp-tag">🎯 Precisión Gamer</span>
+        <span class="mp-tag">⚡ Energía Grove St.</span>
+        <span class="mp-tag">🍬 Provisiones VIP</span>
+      </div>
+      <button class="mp-close-btn" id="btn-close-mp">
+        Seguir Explorando Holograma ✨
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Rockstar Subtitle + Interactive Controls -->
+  <div id="bottom-dock">
+    <div id="gta-subtitle"></div>
+    <div class="controls-bar">
+      <button class="ctrl-btn" id="btn-replay">
+        <span class="ico">🔁</span>
+        <span>Historia</span>
+      </button>
+      <button class="ctrl-btn" id="btn-radio">
+        <span class="ico">📻</span>
+        <span>Radio SA</span>
+      </button>
+      <button class="ctrl-btn" id="btn-action">
+        <span class="ico">🥊</span>
+        <span>Acción</span>
+      </button>
+      <button class="ctrl-btn" id="btn-fireworks">
+        <span class="ico">🎆</span>
+        <span>Fuegos</span>
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

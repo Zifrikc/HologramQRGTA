@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Test 1 — Laboratorio 3D: Rigging Tommy + CJ + Ocean View</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0714;
+      color: #f5f5f7;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      overflow: hidden;
+    }
+    #canvas-container { width: 100vw; height: 100vh; }
+    #hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      width: 330px;
+      background: rgba(14, 10, 26, 0.88);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 8px 32px rgba(255, 0, 160, 0.22);
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+    h1 {
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #00f0ff;
+      margin-bottom: 4px;
+    }
+    .sub {
+      font-size: 12px;
+      color: #ff6bd6;
+      margin-bottom: 10px;
+    }
+    #status {
+      font-size: 12px;
+      background: rgba(255,255,255,0.06);
+      padding: 8px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .anim-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      max-height: 230px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+    button {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover {
+      background: rgba(0, 240, 255, 0.22);
+      border-color: #00f0ff;
+    }
+    button.active {
+      background: linear-gradient(90deg, #ff007f, #7928ca);
+      border-color: #ff85d0;
+      font-weight: 600;
+    }
+    .toggles {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .toggles button { flex: 1; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <h1>Test 1: Lab 3D &amp; Auto-Rigging</h1>
+    <div class="sub">Tommy Vercetti (42 huesos) + CJ + Ocean View</div>
+    <div id="status">Cargando modelos 3D...</div>
+    <div class="anim-grid" id="anim-buttons"></div>
+    <div class="toggles">
+      <button id="btn-bones">Ver Esqueletos</button>
+      <button id="btn-cam-chars">Zoom Personajes</button>
+      <button id="btn-cam-wide">Vista Diorama Caja</button>
+    </div>
+  </div>
+  <div id="canvas-container"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+    const statusEl = document.getElementById('status');
+    const animGrid = document.getElementById('anim-buttons');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x160924);
+    scene.fog = new THREE.FogExp2(0x1e0b2e, 0.015);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 300);
+    camera.position.set(-0.35, 1.15, 2.55);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(-0.22, 0.62, 0.15);
+    controls.enableDamping = true;
+
+    // GTA V Sunset + Vice City Neon lighting
+    const hemi = new THREE.HemisphereLight(0xff9de2, 0x1c2541, 1.35);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xffb56b, 2.2);
+    sun.position.set(8, 14, 10);
+    scene.add(sun);
+
+    const neonCyan = new THREE.PointLight(0x00f0ff, 5, 18);
+    neonCyan.position.set(0, 4.5, -3);
+    scene.add(neonCyan);
+
+    const neonPink = new THREE.PointLight(0xff0080, 4, 15);
+    neonPink.position.set(-3, 2.5, 3);
+    scene.add(neonPink);
+
+    // Simulated 50x30 cm gift box lid frame
+    const boxLidGeo = new THREE.BoxGeometry(12, 0.25, 7.2);
+    const boxLidMat = new THREE.MeshStandardMaterial({
+      color: 0x150d24,
+      roughness: 0.4,
+      metalness: 0.6
+    });
+    const boxLid = new THREE.Mesh(boxLidGeo, boxLidMat);
+    boxLid.position.y = -0.14;
+    scene.add(boxLid);
+
+    const borderEdges = new THREE.EdgesGeometry(boxLidGeo);
+    const borderLine = new THREE.LineSegments(
+      borderEdges,
+      new THREE.LineBasicMaterial({ color: 0x00f0ff })
+    );
+    boxLid.add(borderLine);
+
+    const loader = new GLTFLoader();
+    const mixers = [];
+    const actionsByChar = { tommy: {}, cj: {} };
+    const skeletonHelpers = [];
+    let bonesVisible = false;
+
+    function normalizeAnimatedRig(root, mixer, idleClip, targetHeight) {
+      root.traverse((o) => {
+        if (o.isMesh) {
+          o.frustumCulled = false;
+        }
+      });
+      if (idleClip) {
+        const act = mixer.clipAction(idleClip);
+        act.play();
+        mixer.update(0.016);
+      }
+      scene.updateMatrixWorld(true);
+      root.updateMatrixWorld(true);
+
+      function getBoneBounds() {
+        let minY = Infinity;
+        let maxY = -Infinity;
+        const v = new THREE.Vector3();
+        root.traverse((o) => {
+          if (o.isBone && o.name.includes('mixamorig')) {
+            o.getWorldPosition(v);
+            if (v.y < minY) minY = v.y;
+            if (v.y > maxY) maxY = v.y;
+          }
+        });
+        return { minY, maxY, height: maxY - minY };
+      }
+
+      const b1 = getBoneBounds();
+      const factor = targetHeight / Math.max(b1.height, 0.0001);
+      root.scale.multiplyScalar(factor);
+      root.updateMatrixWorld(true);
+
+      const b2 = getBoneBounds();
+      root.position.y -= b2.minY;
+      root.updateMatrixWorld(true);
+    }
+
+    async function initLab() {
+      try {
+        statusEl.textContent = 'Cargando escenario Ocean View + Tommy + CJ...';
+        const [stageGltf, tommyGltf, cjGltf] = await Promise.all([
+          loader.loadAsync('/models/ocean_view_stage.glb'),
+          loader.loadAsync('/models/tommy_animated.glb'),
+          loader.loadAsync('/models/cj_animated.glb')
+        ]);
+
+        // 1. Setup Ocean View Stage rotated so Hotel Ocean View facade faces +Z (camera)
+        const stage = stageGltf.scene;
+        stage.rotation.y = Math.PI / 2;
+        stage.updateMatrixWorld(true);
+        const stBox = new THREE.Box3().setFromObject(stage);
+        const stSize = new THREE.Vector3();
+        stBox.getSize(stSize);
+        const stageScale = 13.5 / Math.max(stSize.x, stSize.z);
+        stage.scale.setScalar(stageScale);
+        stage.updateMatrixWorld(true);
+
+        const stBox2 = new THREE.Box3().setFromObject(stage);
+        const stCenter = new THREE.Vector3();
+        stBox2.getCenter(stCenter);
+        stage.position.x += -stCenter.x;
+        stage.position.y += -stBox2.min.y;
+        stage.position.z += -stCenter.z - 0.5;
+
+        // Boost neon signboard & fire materials
+        stage.traverse((obj) => {
+          if (obj.isMesh && obj.material) {
+            const mName = (obj.material.name || '').toLowerCase();
+            if (mName.includes('signboard')) {
+              obj.material.emissive = new THREE.Color(0x00f5d4);
+              obj.material.emissiveIntensity = 1.6;
+            } else if (mName.includes('fire')) {
+              obj.material.emissive = new THREE.Color(0xff5400);
+              obj.material.emissiveIntensity = 2.0;
+            }
+          }
+        });
+        scene.add(stage);
+
+        // 2. Setup Auto-Rigged Tommy Vercetti
+        const tommy = tommyGltf.scene;
+        scene.add(tommy);
+        const tommyMixer = new THREE.AnimationMixer(tommy);
+        mixers.push(tommyMixer);
+        tommyGltf.animations.forEach((clip) => {
+          actionsByChar.tommy[clip.name] = tommyMixer.clipAction(clip);
+        });
+        normalizeAnimatedRig(tommy, tommyMixer, tommyGltf.animations[0], 0.92);
+        tommy.position.x = -0.32;
+        tommy.position.y += 0.05;
+        tommy.position.z = 0.15;
+        tommy.rotation.y = 0.32;
+
+        const tommySkel = new THREE.SkeletonHelper(tommy);
+        tommySkel.visible = false;
+        scene.add(tommySkel);
+        skeletonHelpers.push(tommySkel);
+
+        // 3. Setup CJ
+        const cj = cjGltf.scene;
+        scene.add(cj);
+        const cjMixer = new THREE.AnimationMixer(cj);
+        mixers.push(cjMixer);
+        cjGltf.animations.forEach((clip) => {
+          actionsByChar.cj[clip.name] = cjMixer.clipAction(clip);
+        });
+        normalizeAnimatedRig(cj, cjMixer, cjGltf.animations[0], 0.92);
+        cj.position.x = 0.28;
+        cj.position.y += 0.05;
+        cj.position.z = 0.15;
+        cj.rotation.y = -0.32;
+
+        const cjSkel = new THREE.SkeletonHelper(cj);
+        cjSkel.visible = false;
+        scene.add(cjSkel);
+        skeletonHelpers.push(cjSkel);
+
+        // Build animation buttons
+        const clipNames = tommyGltf.animations.map((c) => c.name);
+        let currentAnim = null;
+
+        function playBoth(name) {
+          clipNames.forEach((n) => {
+            if (actionsByChar.tommy[n]) actionsByChar.tommy[n].fadeOut(0.2);
+            if (actionsByChar.cj[n]) actionsByChar.cj[n].fadeOut(0.2);
+          });
+          if (actionsByChar.tommy[name]) {
+            actionsByChar.tommy[name].reset().fadeIn(0.2).play();
+          }
+          if (actionsByChar.cj[name]) {
+            actionsByChar.cj[name].reset().fadeIn(0.2).play();
+          }
+          currentAnim = name;
+          document.querySelectorAll('.anim-btn').forEach((b) => {
+            b.classList.toggle('active', b.dataset.anim === name);
+          });
+          statusEl.innerHTML =
+            `<b>OK — Modelos validados</b><br>` +
+            `Animación activa: <b style="color:#00f0ff">${name}</b><br>` +
+            `Tommy clips: ${tommyGltf.animations.length} | CJ clips: ${cjGltf.animations.length}`;
+        }
+
+        clipNames.forEach((name) => {
+          const btn = document.createElement('button');
+          btn.className = 'anim-btn';
+          btn.dataset.anim = name;
+          btn.textContent = name;
+          btn.onclick = () => playBoth(name);
+          animGrid.appendChild(btn);
+        });
+
+        // Expose helper for browser automated testing
+        window.__TEST1_PLAY = playBoth;
+        window.__TEST1_READY = true;
+
+        playBoth('Walking');
+      } catch (err) {
+        console.error(err);
+        statusEl.innerHTML = `<span style="color:#ff4d6d">Error: ${err.message}</span>`;
+        window.__TEST1_ERROR = err.message;
+      }
+    }
+
+    document.getElementById('btn-bones').onclick = () => {
+      bonesVisible = !bonesVisible;
+      skeletonHelpers.forEach((h) => (h.visible = bonesVisible));
+    };
+
+    document.getElementById('btn-cam-chars').onclick = () => {
+      camera.position.set(-0.35, 1.15, 2.55);
+      controls.target.set(-0.22, 0.62, 0.15);
+    };
+
+    document.getElementById('btn-cam-wide').onclick = () => {
+      camera.position.set(0, 3.8, 9.2);
+      controls.target.set(0, 0.6, 0);
+    };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      mixers.forEach((m) => m.update(dt));
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    initLab();
+    animate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,624 @@
+:root {
+  --vice-cyan: #00f0ff;
+  --vice-pink: #ff007f;
+  --grove-green: #39ff14;
+  --gta-gold: #ffd147;
+  --tape-blue: #0099ff;
+  --panel-bg: rgba(8, 14, 28, 0.84);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #060b19;
+  color: #f8fafc;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  user-select: none;
+}
+
+/* Main Viewports */
+#stage-3d,
+#stage-ar {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+}
+
+#stage-ar {
+  display: none;
+  z-index: 2;
+}
+
+#stage-ar video {
+  object-fit: cover !important;
+}
+
+#stage-3d {
+  z-index: 1;
+}
+
+/* Splash / Start Screen */
+#splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(0, 240, 255, 0.25), transparent 48%),
+    radial-gradient(circle at 80% 25%, rgba(255, 0, 127, 0.28), transparent 50%),
+    radial-gradient(circle at 50% 85%, rgba(0, 153, 255, 0.28), transparent 55%),
+    linear-gradient(160deg, #050914 0%, #0c1a36 52%, #1c0b2b 100%);
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+#splash-screen.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-card {
+  width: 100%;
+  max-width: 440px;
+  background: rgba(7, 15, 32, 0.9);
+  border: 2px solid rgba(0, 240, 255, 0.65);
+  border-radius: 20px;
+  padding: 24px 20px;
+  text-align: center;
+  box-shadow:
+    0 0 40px rgba(0, 180, 255, 0.28),
+    inset 0 0 24px rgba(255, 0, 127, 0.12);
+  backdrop-filter: blur(12px);
+}
+
+.gta-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(0, 153, 255, 0.2);
+  border: 1px solid var(--vice-cyan);
+  color: var(--vice-cyan);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.splash-title {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: clamp(30px, 8vw, 42px);
+  line-height: 1.02;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ffffff 0%, #7df9ff 48%, #ff6bd6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.85));
+  margin-bottom: 6px;
+}
+
+.splash-recipient {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: 20px;
+  letter-spacing: 1.5px;
+  color: var(--gta-gold);
+  text-shadow: 0 2px 10px rgba(255, 209, 71, 0.45);
+  margin-bottom: 12px;
+}
+
+.splash-desc {
+  font-size: 13.5px;
+  color: #cbd5e1;
+  line-height: 1.45;
+  margin-bottom: 18px;
+}
+
+.loader-wrap {
+  margin-bottom: 18px;
+}
+
+.loader-bar-bg {
+  width: 100%;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 240, 255, 0.35);
+}
+
+.loader-bar-fill {
+  height: 100%;
+  width: 8%;
+  background: linear-gradient(90deg, var(--tape-blue), var(--vice-cyan), var(--vice-pink));
+  transition: width 0.25s ease;
+}
+
+.loader-text {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.cta-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-primary,
+.btn-secondary {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s;
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
+.btn-primary {
+  background: linear-gradient(95deg, #0077ff 0%, #00d4ff 52%, #ff007f 100%);
+  color: #fff;
+  box-shadow: 0 6px 22px rgba(0, 212, 255, 0.4);
+}
+
+.btn-primary:not(:disabled):active,
+.btn-secondary:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.09);
+  color: #e2e8f0;
+  border: 1px solid rgba(0, 240, 255, 0.4);
+}
+
+.print-link {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 12px;
+  color: #7dd3fc;
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(125, 211, 252, 0.5);
+}
+
+/* GTA V Character Switch Flash Overlay */
+#switch-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(0, 240, 255, 0.45), rgba(255, 0, 128, 0.65));
+  mix-blend-mode: screen;
+  transition: opacity 0.14s ease-out;
+}
+
+#switch-flash.active {
+  opacity: 0.92;
+}
+
+/* Top GTA HUD */
+#top-hud {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  z-index: 40;
+  display: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#top-hud.visible {
+  display: flex;
+}
+
+.hud-left {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud-pill {
+  background: var(--panel-bg);
+  color: #fff;
+  border: 1px solid rgba(0, 240, 255, 0.5);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.hud-right {
+  background: var(--panel-bg);
+  border: 1px solid rgba(255, 209, 71, 0.45);
+  border-radius: 12px;
+  padding: 6px 11px;
+  text-align: right;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.wanted-stars {
+  color: var(--gta-gold);
+  font-size: 14px;
+  letter-spacing: 2px;
+  text-shadow: 0 0 8px rgba(255, 209, 71, 0.75);
+}
+
+.gta-cash {
+  font-family: Impact, 'Arial Black', monospace;
+  color: var(--grove-green);
+  font-size: 14px;
+  letter-spacing: 0.8px;
+}
+
+/* AR Scanning Reticle */
+#ar-scan-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  padding: 20px;
+}
+
+#ar-scan-overlay.visible {
+  display: flex;
+}
+
+.scan-frame {
+  width: min(74vw, 310px);
+  aspect-ratio: 4 / 3;
+  border: 2px dashed rgba(0, 240, 255, 0.8);
+  border-radius: 18px;
+  box-shadow: 0 0 30px rgba(0, 153, 255, 0.35), inset 0 0 24px rgba(0, 240, 255, 0.18);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scan-line {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--vice-cyan), var(--vice-pink), transparent);
+  box-shadow: 0 0 10px var(--vice-cyan);
+  animation: scanSweep 2.1s ease-in-out infinite;
+}
+
+@keyframes scanSweep {
+  0%, 100% { top: 14%; }
+  50% { top: 84%; }
+}
+
+.scan-hint {
+  margin-top: 14px;
+  background: rgba(6, 12, 26, 0.88);
+  border: 1px solid rgba(0, 240, 255, 0.5);
+  border-radius: 12px;
+  padding: 10px 14px;
+  text-align: center;
+  max-width: 320px;
+  font-size: 13px;
+  color: #e2e8f0;
+  pointer-events: auto;
+}
+
+.scan-fallback-btn {
+  margin-top: 8px;
+  background: rgba(255, 0, 127, 0.22);
+  border: 1px solid var(--vice-pink);
+  color: #fff;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 3D-Projected Floating Speech Bubble */
+#speech-bubble {
+  position: fixed;
+  z-index: 38;
+  left: 50%;
+  top: 28%;
+  transform: translate(-50%, -100%);
+  width: max-content;
+  max-width: min(86vw, 330px);
+  background: rgba(8, 15, 30, 0.93);
+  border: 2px solid var(--vice-cyan);
+  border-radius: 16px;
+  padding: 10px 13px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(0, 240, 255, 0.32);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease, border-color 0.2s ease;
+}
+
+#speech-bubble.visible {
+  opacity: 1;
+}
+
+#speech-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 10px 9px 0 9px;
+  border-style: solid;
+  border-color: var(--vice-cyan) transparent transparent transparent;
+}
+
+#speech-bubble.speaker-cj {
+  border-color: var(--grove-green);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(57, 255, 20, 0.28);
+}
+
+#speech-bubble.speaker-cj::after {
+  border-color: var(--grove-green) transparent transparent transparent;
+}
+
+.bubble-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.bubble-speaker {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--vice-cyan);
+}
+
+#speech-bubble.speaker-cj .bubble-speaker {
+  color: var(--grove-green);
+}
+
+.voice-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.voice-bars span {
+  width: 3px;
+  background: currentColor;
+  border-radius: 2px;
+  animation: eqBounce 0.55s ease-in-out infinite alternate;
+}
+
+.voice-bars span:nth-child(1) { height: 5px; animation-delay: 0s; }
+.voice-bars span:nth-child(2) { height: 11px; animation-delay: 0.15s; }
+.voice-bars span:nth-child(3) { height: 7px; animation-delay: 0.3s; }
+
+@keyframes eqBounce {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1); }
+}
+
+.bubble-text {
+  font-size: 13.5px;
+  line-height: 1.38;
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+/* Bottom Subtitle & GTA Controls Dock */
+#bottom-dock {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#bottom-dock.visible {
+  display: flex;
+}
+
+#gta-subtitle {
+  max-width: 620px;
+  background: rgba(4, 8, 18, 0.82);
+  border-left: 3px solid var(--vice-cyan);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #f1f5f9;
+  text-align: center;
+  text-shadow: 0 1px 3px #000;
+  display: none;
+}
+
+#gta-subtitle.visible {
+  display: block;
+}
+
+.controls-bar {
+  width: 100%;
+  max-width: 500px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  background: var(--panel-bg);
+  border: 1px solid rgba(0, 240, 255, 0.4);
+  border-radius: 14px;
+  padding: 7px;
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+}
+
+.ctrl-btn {
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 8px 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.ctrl-btn span.ico {
+  font-size: 16px;
+}
+
+.ctrl-btn:hover,
+.ctrl-btn.active {
+  background: linear-gradient(135deg, rgba(0, 153, 255, 0.35), rgba(255, 0, 127, 0.35));
+  border-color: var(--vice-cyan);
+}
+
+.ctrl-btn:active {
+  transform: scale(0.95);
+}
+
+/* MISSION PASSED Grand Finale Banner */
+#mission-passed {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.18) 70%, transparent 100%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+#mission-passed.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.mp-card {
+  max-width: 460px;
+  width: 100%;
+  text-align: center;
+  background: rgba(7, 13, 27, 0.88);
+  border: 2px solid var(--gta-gold);
+  border-radius: 20px;
+  padding: 22px 18px;
+  box-shadow: 0 0 50px rgba(255, 209, 71, 0.38), 0 0 30px rgba(0, 240, 255, 0.25);
+  backdrop-filter: blur(8px);
+  animation: mpPop 0.55s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+@keyframes mpPop {
+  from { transform: scale(0.72); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.mp-title {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: clamp(34px, 9vw, 50px);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gta-gold);
+  text-shadow: 0 3px 0 #000, 0 0 22px rgba(255, 209, 71, 0.75);
+  line-height: 1;
+}
+
+.mp-luis {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: clamp(22px, 6vw, 30px);
+  color: var(--vice-cyan);
+  letter-spacing: 1.5px;
+  margin-top: 6px;
+  text-shadow: 0 2px 0 #000, 0 0 14px rgba(0, 240, 255, 0.65);
+}
+
+.mp-respect {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: 22px;
+  color: var(--grove-green);
+  letter-spacing: 2px;
+  margin: 8px 0 12px;
+  text-shadow: 0 2px 0 #000;
+}
+
+.mp-loot-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.mp-tag {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(0, 240, 255, 0.45);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.mp-close-btn {
+  background: linear-gradient(90deg, #ffd147, #ff9900);
+  color: #090d16;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 13.5px;
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+}
