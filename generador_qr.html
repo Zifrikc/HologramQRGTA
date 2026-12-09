@@ -423,7 +423,7 @@
       try {
         statusEl.textContent = 'Compilando marcador AR target.mind en el navegador (0%)...';
         await renderQRCard(urlInput.value);
-        const { Compiler } = await import('mind-ar/dist/mindar-image.prod.js');
+        const { Compiler } = await import('./src/vendor/mindar/mindar-image.prod.js');
         const compiler = new Compiler();
 
         const img = new Image();

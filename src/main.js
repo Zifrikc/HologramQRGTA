@@ -314,7 +314,7 @@ class HologramGTAApp {
 
     try {
       if (!this.mindarThree) {
-        const { MindARThree } = await import('mind-ar/dist/mindar-image-three.prod.js');
+        const { MindARThree } = await import('./vendor/mindar/mindar-image-three.prod.js');
         this.mindarThree = new MindARThree({
           container: this.stageAREl,
           imageTargetSrc: './targets/target.mind',
