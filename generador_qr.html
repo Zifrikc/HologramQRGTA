@@ -172,7 +172,7 @@
         <input
           type="text"
           id="url-input"
-          value="https://zifrikc.github.io/HologramQRGTA/"
+          value="https://hologramqrgta-silk.vercel.app/"
         />
 
         <label for="size-slider">
@@ -272,7 +272,7 @@
 
       // Generate crisp QR on offscreen canvas
       const qrOff = document.createElement('canvas');
-      await QRCode.toCanvas(qrOff, targetUrl.trim() || 'https://zifrikc.github.io/HologramQRGTA/', {
+      await QRCode.toCanvas(qrOff, targetUrl.trim() || 'https://hologramqrgta-silk.vercel.app/', {
         errorCorrectionLevel: 'H',
         margin: 3,
         width: 344,

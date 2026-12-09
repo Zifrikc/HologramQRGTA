@@ -25,13 +25,11 @@ npm run dev
 - Estudio de impresión QR + Palmeras: `http://localhost:5173/generador_qr.html`
 - Laboratorio de diagnóstico 3D (Test 1): `http://localhost:5173/test1_lab.html`
 
-## Despliegue gratuito con HTTPS (obligatorio para cámara móvil)
-Los navegadores móviles (Safari en iPhone y Chrome en Android) exigen **HTTPS** para abrir la cámara WebAR.
+## Despliegue activo en producción (Vercel HTTPS)
+- **URL Oficial del QR**: `https://hologramqrgta-silk.vercel.app/`
+- **Estudio Imprimible en línea**: `https://hologramqrgta-silk.vercel.app/generador_qr.html`
 
-### Opción A: GitHub Pages (`https://zifrikc.github.io/HologramQRGTA/`)
-> La tarjeta `public/targets/qr_tapa_caja_luis.png` y el marcador `public/targets/target.mind` **ya vienen precompilados para esta URL exacta**.
-1. Sube este repositorio a GitHub como `Zifrikc/HologramQRGTA`.
-2. Ejecuta `npm run build` y publica la carpeta `dist/` en GitHub Pages (o usa Vercel/Netlify).
+> La tarjeta `public/targets/qr_tapa_caja_luis.png` y el marcador `public/targets/target.mind` **ya están compilados exactamente para `https://hologramqrgta-silk.vercel.app/`**.
 
 ### Opción B: Vercel / Netlify (cualquier otra URL HTTPS)
 1. Despliega el repositorio en Vercel (`Build Command: npm run build`, `Output Directory: dist`).

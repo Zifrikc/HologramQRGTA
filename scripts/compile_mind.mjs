@@ -1,8 +1,8 @@
 import fs from 'fs';
-import { CompilerBase } from './node_modules/mind-ar/src/image-target/compiler-base.js';
-import { buildTrackingImageList } from './node_modules/mind-ar/src/image-target/image-list.js';
-import { extractTrackingFeatures } from './node_modules/mind-ar/src/image-target/tracker/extract-utils.js';
-import './node_modules/mind-ar/src/image-target/detector/kernels/cpu/index.js';
+import { CompilerBase } from '../node_modules/mind-ar/src/image-target/compiler-base.js';
+import { buildTrackingImageList } from '../node_modules/mind-ar/src/image-target/image-list.js';
+import { extractTrackingFeatures } from '../node_modules/mind-ar/src/image-target/tracker/extract-utils.js';
+import '../node_modules/mind-ar/src/image-target/detector/kernels/cpu/index.js';
 
 class PureNodeCompiler extends CompilerBase {
   createProcessCanvas(img) {
